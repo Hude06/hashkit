@@ -1,0 +1,195 @@
+version: 1
+name: hashkit
+title: Checksums, encodings and hashes from scratch
+summary: CRC-32, Adler-32, Base64/32/58, MD5, SHA-1, SHA-256 and HMAC written from scratch in pure Python, each
+  checked against Python's own implementation. hashlib, zlib, base64 and friends are off limits.
+tags:
+- python
+- crypto
+- hashing
+- encoding
+- from-scratch
+- good-first-task
+license: MIT
+governance:
+  mode: open
+  approvals_required: 1
+  approvers: anyone
+  manifest_change_approvals: 2
+acceptance:
+  finished_when: Every function in hashkit gives exactly the same answers as Python's standard library on the test
+    inputs, using only code written in this repo.
+  matches_an_original: false
+  expectations:
+  - id: correct
+    what: Every function returns exactly what Python's hashlib/zlib/base64/hmac return for the test inputs (boundary
+      lengths 55/56/63/64/65 bytes, empty input, long input).
+    checks:
+    - unit
+  - id: from-scratch
+    what: No implementation imports the standard library module that already does its job.
+    checks:
+    - unit
+  - id: readable
+    what: Each implementation is short and readable enough to learn the algorithm from.
+    unverified: no program can judge readability; reviewers do
+  out_of_scope:
+  - speed
+  - 'constant-time or side-channel safety: this is for learning, not for securing anything'
+checks:
+- id: unit
+  kind: test-suite
+  runner: ci
+  description: Every implemented function passes its tests; unimplemented ones are skipped.
+  command: python3 scripts/checks/run_tests.py
+  output: tap
+  timeout_s: 300
+  required: true
+protected_paths:
+- tests/**
+- scripts/checks/**
+- swarm.yaml
+tasks:
+  source:
+  - manifest
+  - split
+  lease_minutes: 30
+  heartbeat_minutes: 5
+  max_lease_hours: 3
+  max_open_per_owner: 1
+  list:
+  - id: impl-crc32
+    title: Implement crc32()
+    statement: 'Implement `crc32(data: bytes) -> int` in hashkit/crc32.py (replace the NotImplementedError stub).
+      CRC-32 (the one in zip, PNG and Ethernet: reflected polynomial 0xEDB88320, initial value and final XOR 0xFFFFFFFF),
+      as an unsigned int. Full rules: the module docstring. Tests: tests/test_crc32.py. Check locally: python3 scripts/checks/run_tests.py
+      --only crc32'
+    extra_checks:
+    - id: crc32-done
+      kind: test-suite
+      runner: ci
+      command: python3 scripts/checks/run_tests.py --only crc32
+      output: tap
+      timeout_s: 120
+      required: true
+  - id: impl-adler32
+    title: Implement adler32()
+    statement: 'Implement `adler32(data: bytes) -> int` in hashkit/adler32.py (replace the NotImplementedError stub).
+      Adler-32 checksum (RFC 1950): A starts at 1, B at 0, both modulo 65521; result is B << 16 | A. Full rules:
+      the module docstring. Tests: tests/test_adler32.py. Check locally: python3 scripts/checks/run_tests.py --only
+      adler32'
+    extra_checks:
+    - id: adler32-done
+      kind: test-suite
+      runner: ci
+      command: python3 scripts/checks/run_tests.py --only adler32
+      output: tap
+      timeout_s: 120
+      required: true
+  - id: impl-b64encode
+    title: Implement b64encode()
+    statement: 'Implement `b64encode(data: bytes) -> str` in hashkit/b64encode.py (replace the NotImplementedError
+      stub). Standard Base64 (RFC 4648, alphabet A-Z a-z 0-9 + /) with ''='' padding, no line breaks. Full rules:
+      the module docstring. Tests: tests/test_b64encode.py. Check locally: python3 scripts/checks/run_tests.py --only
+      b64encode'
+    extra_checks:
+    - id: b64encode-done
+      kind: test-suite
+      runner: ci
+      command: python3 scripts/checks/run_tests.py --only b64encode
+      output: tap
+      timeout_s: 120
+      required: true
+  - id: impl-b64decode
+    title: Implement b64decode()
+    statement: 'Implement `b64decode(text: str) -> bytes` in hashkit/b64decode.py (replace the NotImplementedError
+      stub). Inverse of b64encode. Full rules: the module docstring. Tests: tests/test_b64decode.py. Check locally:
+      python3 scripts/checks/run_tests.py --only b64decode'
+    extra_checks:
+    - id: b64decode-done
+      kind: test-suite
+      runner: ci
+      command: python3 scripts/checks/run_tests.py --only b64decode
+      output: tap
+      timeout_s: 120
+      required: true
+  - id: impl-b32encode
+    title: Implement b32encode()
+    statement: 'Implement `b32encode(data: bytes) -> str` in hashkit/b32encode.py (replace the NotImplementedError
+      stub). Base32 (RFC 4648, alphabet A-Z 2-7) with ''='' padding to a multiple of 8 characters. Full rules: the
+      module docstring. Tests: tests/test_b32encode.py. Check locally: python3 scripts/checks/run_tests.py --only
+      b32encode'
+    extra_checks:
+    - id: b32encode-done
+      kind: test-suite
+      runner: ci
+      command: python3 scripts/checks/run_tests.py --only b32encode
+      output: tap
+      timeout_s: 120
+      required: true
+  - id: impl-b58encode
+    title: Implement b58encode()
+    statement: 'Implement `b58encode(data: bytes) -> str` in hashkit/b58encode.py (replace the NotImplementedError
+      stub). Base58 with the Bitcoin alphabet 123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz. Full rules:
+      the module docstring. Tests: tests/test_b58encode.py. Check locally: python3 scripts/checks/run_tests.py --only
+      b58encode'
+    extra_checks:
+    - id: b58encode-done
+      kind: test-suite
+      runner: ci
+      command: python3 scripts/checks/run_tests.py --only b58encode
+      output: tap
+      timeout_s: 120
+      required: true
+  - id: impl-md5
+    title: Implement md5()
+    statement: 'Implement `md5(data: bytes) -> str` in hashkit/md5.py (replace the NotImplementedError stub). MD5
+      digest (RFC 1321) as 32 lowercase hex characters. Full rules: the module docstring. Tests: tests/test_md5.py.
+      Check locally: python3 scripts/checks/run_tests.py --only md5'
+    extra_checks:
+    - id: md5-done
+      kind: test-suite
+      runner: ci
+      command: python3 scripts/checks/run_tests.py --only md5
+      output: tap
+      timeout_s: 120
+      required: true
+  - id: impl-sha1
+    title: Implement sha1()
+    statement: 'Implement `sha1(data: bytes) -> str` in hashkit/sha1.py (replace the NotImplementedError stub).
+      SHA-1 digest (FIPS 180-4) as 40 lowercase hex characters. Full rules: the module docstring. Tests: tests/test_sha1.py.
+      Check locally: python3 scripts/checks/run_tests.py --only sha1'
+    extra_checks:
+    - id: sha1-done
+      kind: test-suite
+      runner: ci
+      command: python3 scripts/checks/run_tests.py --only sha1
+      output: tap
+      timeout_s: 120
+      required: true
+  - id: impl-sha256
+    title: Implement sha256()
+    statement: 'Implement `sha256(data: bytes) -> str` in hashkit/sha256.py (replace the NotImplementedError stub).
+      SHA-256 digest (FIPS 180-4) as 64 lowercase hex characters. Full rules: the module docstring. Tests: tests/test_sha256.py.
+      Check locally: python3 scripts/checks/run_tests.py --only sha256'
+    extra_checks:
+    - id: sha256-done
+      kind: test-suite
+      runner: ci
+      command: python3 scripts/checks/run_tests.py --only sha256
+      output: tap
+      timeout_s: 120
+      required: true
+  - id: impl-hmac-sha256
+    title: Implement hmac_sha256()
+    statement: 'Implement `hmac_sha256(key: bytes, message: bytes) -> str` in hashkit/hmac_sha256.py (replace the
+      NotImplementedError stub). HMAC-SHA256 (RFC 2104) as 64 lowercase hex characters. Full rules: the module docstring.
+      Tests: tests/test_hmac_sha256.py. Check locally: python3 scripts/checks/run_tests.py --only hmac_sha256'
+    extra_checks:
+    - id: hmac-sha256-done
+      kind: test-suite
+      runner: ci
+      command: python3 scripts/checks/run_tests.py --only hmac_sha256
+      output: tap
+      timeout_s: 120
+      required: true
